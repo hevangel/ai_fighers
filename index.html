@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Fighters - Street Fighter II Style</title>
+    <style>
+/* Street Fighter 2 - AI Fighters */
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #111;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: 'Press Start 2P', monospace;
+    overflow: hidden;
+}
+
+#game-container {
+    position: relative;
+    border: 4px solid #444;
+    border-radius: 4px;
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.8), 0 0 60px rgba(0, 100, 255, 0.15);
+}
+
+#gameCanvas {
+    display: block;
+    image-rendering: pixelated;
+}
+
+/* Scanline overlay for retro feel */
+#game-container::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.05) 0px,
+        rgba(0, 0, 0, 0.05) 1px,
+        transparent 1px,
+        transparent 3px
+    );
+    pointer-events: none;
+}
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+    </div>
+    <script>const SPRITE_ATLAS = {"sprites/stage/background.png":{"x":0,"y":0,"w":1376,"h":778},"sprites/crowd/amodei_2.png":{"x":1377,"y":0,"w":328,"h":761},"sprites/crowd/musk_3.png":{"x":1706,"y":0,"w":328,"h":755},"sprites/crowd/altman_3.png":{"x":2035,"y":0,"w":328,"h":744},"sprites/crowd/altman_2.png":{"x":2364,"y":0,"w":328,"h":732},"sprites/crowd/amodei_0.png":{"x":2693,"y":0,"w":328,"h":726},"sprites/crowd/amodei_1.png":{"x":3022,"y":0,"w":328,"h":726},"sprites/crowd/altman_0.png":{"x":3351,"y":0,"w":328,"h":709},"sprites/crowd/altman_1.png":{"x":3680,"y":0,"w":328,"h":709},"sprites/crowd/amodei_3.png":{"x":0,"y":779,"w":328,"h":663},"sprites/crowd/musk_1.png":{"x":329,"y":779,"w":328,"h":617},"sprites/crowd/musk_0.png":{"x":658,"y":779,"w":328,"h":589},"sprites/crowd/musk_2.png":{"x":987,"y":779,"w":328,"h":589},"sprites/crowd/cook_2.png":{"x":1316,"y":779,"w":328,"h":586},"sprites/crowd/cook_0.png":{"x":1645,"y":779,"w":328,"h":582},"sprites/crowd/cook_1.png":{"x":1974,"y":779,"w":328,"h":582},"sprites/crowd/cook_3.png":{"x":2303,"y":779,"w":328,"h":568},"sprites/crowd/zuckerberg_0.png":{"x":2632,"y":779,"w":212,"h":562},"sprites/crowd/zuckerberg_1.png":{"x":2845,"y":779,"w":223,"h":562},"sprites/crowd/zuckerberg_2.png":{"x":3069,"y":779,"w":320,"h":562},"sprites/crowd/zuckerberg_3.png":{"x":3390,"y":779,"w":284,"h":562},"sprites/crowd/nadella_0.png":{"x":3675,"y":779,"w":223,"h":522},"sprites/crowd/nadella_1.png":{"x":0,"y":1443,"w":229,"h":522},"sprites/crowd/nadella_2.png":{"x":230,"y":1443,"w":328,"h":522},"sprites/crowd/nadella_3.png":{"x":559,"y":1443,"w":302,"h":522},"sprites/crowd/pichai_0.png":{"x":862,"y":1443,"w":328,"h":343},"sprites/crowd/pichai_1.png":{"x":1191,"y":1443,"w":328,"h":343},"sprites/crowd/pichai_2.png":{"x":1520,"y":1443,"w":328,"h":343},"sprites/crowd/pichai_3.png":{"x":1849,"y":1443,"w":328,"h":343},"sprites/fireball/jensen_3.png":{"x":2178,"y":1443,"w":336,"h":317},"sprites/fireball/jensen_2.png":{"x":2515,"y":1443,"w":338,"h":289},"sprites/fireball/jensen_1.png":{"x":2854,"y":1443,"w":338,"h":260},"sprites/lisa/punch_1.png":{"x":3193,"y":1443,"w":191,"h":252},"sprites/lisa/walk_0.png":{"x":3385,"y":1443,"w":151,"h":252},"sprites/jensen/victory_0.png":{"x":3537,"y":1443,"w":150,"h":248},"sprites/fireball/jensen_0.png":{"x":3688,"y":1443,"w":225,"h":243},"sprites/lisa/walk_1.png":{"x":3914,"y":1443,"w":117,"h":243},"sprites/lisa/walk_2.png":{"x":0,"y":1966,"w":106,"h":243},"sprites/lisa/kick_0.png":{"x":107,"y":1966,"w":167,"h":240},"sprites/jensen/kick_0.png":{"x":275,"y":1966,"w":121,"h":239},"sprites/jensen/kick_1.png":{"x":397,"y":1966,"w":173,"h":238},"sprites/lisa/victory_0.png":{"x":571,"y":1966,"w":164,"h":238},"sprites/fireball/lisa_3.png":{"x":736,"y":1966,"w":233,"h":237},"sprites/jensen/idle_1.png":{"x":970,"y":1966,"w":119,"h":237},"sprites/jensen/walk_1.png":{"x":1090,"y":1966,"w":125,"h":237},"sprites/jensen/walk_2.png":{"x":1216,"y":1966,"w":102,"h":237},"sprites/jensen/idle_0.png":{"x":1319,"y":1966,"w":126,"h":236},"sprites/lisa/idle_0.png":{"x":1446,"y":1966,"w":124,"h":236},"sprites/lisa/idle_1.png":{"x":1571,"y":1966,"w":121,"h":236},"sprites/jensen/walk_0.png":{"x":1693,"y":1966,"w":140,"h":235},"sprites/lisa/block_0.png":{"x":1834,"y":1966,"w":129,"h":234},"sprites/lisa/punch_0.png":{"x":1964,"y":1966,"w":181,"h":234},"sprites/jensen/hit_0.png":{"x":2146,"y":1966,"w":142,"h":231},"sprites/jensen/punch_0.png":{"x":2289,"y":1966,"w":156,"h":230},"sprites/jensen/punch_1.png":{"x":2446,"y":1966,"w":173,"h":230},"sprites/lisa/kick_1.png":{"x":2620,"y":1966,"w":177,"h":230},"sprites/jensen/block_0.png":{"x":2798,"y":1966,"w":130,"h":229},"sprites/jensen/special_0.png":{"x":2929,"y":1966,"w":134,"h":229},"sprites/jensen/special_1.png":{"x":3064,"y":1966,"w":153,"h":229},"sprites/jensen/victory_1.png":{"x":3218,"y":1966,"w":165,"h":228},"sprites/lisa/special_0.png":{"x":3384,"y":1966,"w":178,"h":225},"sprites/lisa/special_1.png":{"x":3563,"y":1966,"w":145,"h":225},"sprites/lisa/hit_0.png":{"x":3709,"y":1966,"w":144,"h":222},"sprites/lisa/victory_1.png":{"x":3854,"y":1966,"w":117,"h":200},"sprites/fireball/lisa_2.png":{"x":0,"y":2210,"w":311,"h":182},"sprites/lisa/defeat_0.png":{"x":312,"y":2210,"w":127,"h":172},"sprites/jensen/defeat_0.png":{"x":440,"y":2210,"w":134,"h":151},"sprites/jensen/hit_1.png":{"x":575,"y":2210,"w":183,"h":149},"sprites/lisa/hit_1.png":{"x":759,"y":2210,"w":184,"h":133},"sprites/fireball/lisa_1.png":{"x":944,"y":2210,"w":217,"h":124},"sprites/fireball/lisa_0.png":{"x":1162,"y":2210,"w":103,"h":90},"sprites/jensen/defeat_1.png":{"x":1266,"y":2210,"w":190,"h":76},"sprites/lisa/defeat_1.png":{"x":1457,"y":2210,"w":219,"h":65}};</script>
+    <!-- js/constants.js -->
+    <script>
+// Game constants and tuning values
+const CANVAS_WIDTH = 800;
+const CANVAS_HEIGHT = 450;
+
+// Physics
+const GRAVITY = 0.8;
+const GROUND_Y = 425; // Y position of the player floor (front line of floor grid)
+const CROWD_Y = 380;  // Y position of crowd feet (on the floor, behind fighters)
+const ARENA_LEFT = 30;
+const ARENA_RIGHT = CANVAS_WIDTH - 30;
+
+// Fighter dimensions (placeholder rectangles)
+const FIGHTER_WIDTH = 105;   // 60 * 1.75
+const FIGHTER_HEIGHT = 210;  // 120 * 1.75
+
+// Movement speeds
+const WALK_SPEED = 3.5;
+const JUMP_VELOCITY = -14;
+const KNOCKBACK_FORCE = 8;
+
+// Combat
+const MAX_HP = 100;
+const PUNCH_DAMAGE = 8;
+const KICK_DAMAGE = 12;
+const SPECIAL_DAMAGE = 20;
+const BLOCK_REDUCTION = 0.75; // 75% damage reduction when blocking
+const HITSTUN_FRAMES = 15;
+const KNOCKDOWN_FRAMES = 45;
+const SPECIAL_COOLDOWN = 180; // frames (3 seconds at 60fps)
+
+// Frame durations (in game frames at 60fps)
+const PUNCH_FRAMES = 18;
+const KICK_FRAMES = 22;
+const SPECIAL_FRAMES = 30;
+const HIT_FRAMES = 12;
+const BLOCK_FRAMES = 10;
+const VICTORY_FRAMES = 120;
+const DEFEAT_FRAMES = 120;
+
+// Active hit frames (when the attack can deal damage)
+const PUNCH_ACTIVE_START = 4;
+const PUNCH_ACTIVE_END = 8;
+const KICK_ACTIVE_START = 6;
+const KICK_ACTIVE_END = 12;
+const SPECIAL_ACTIVE_START = 10;
+const SPECIAL_ACTIVE_END = 18;
+
+// Hitbox offsets (relative to fighter position, facing right)
+const PUNCH_HITBOX = { x: 40, y: -80, w: 45, h: 30 };
+const KICK_HITBOX = { x: 35, y: -50, w: 55, h: 25 };
+const SPECIAL_HITBOX = { x: 30, y: -90, w: 70, h: 60 };
+
+// Hurtbox (body collision box, relative to fighter base position)
+const HURTBOX = { x: -25, y: -FIGHTER_HEIGHT, w: 50, h: FIGHTER_HEIGHT };
+const CROUCH_HURTBOX = { x: -25, y: -70, w: 50, h: 70 };
+
+// Round management
+const ROUNDS_TO_WIN = 2;
+const MAX_ROUNDS = 3;
+const ROUND_TIME = 99; // seconds
+const ROUND_INTRO_FRAMES = 120; // 2 seconds
+const ROUND_END_FRAMES = 120;
+const MATCH_END_FRAMES = 240;
+
+// Game states
+const STATE = {
+    TITLE: 'TITLE',
+    DEMO: 'DEMO',
+    MODE_SELECT: 'MODE_SELECT',
+    FIGHT_INTRO: 'FIGHT_INTRO',
+    FIGHTING: 'FIGHTING',
+    ROUND_END: 'ROUND_END',
+    MATCH_END: 'MATCH_END'
+};
+
+// Fighter states
+const FSTATE = {
+    IDLE: 'IDLE',
+    WALK_FORWARD: 'WALK_FORWARD',
+    WALK_BACKWARD: 'WALK_BACKWARD',
+    CROUCH: 'CROUCH',
+    JUMP: 'JUMP',
+    PUNCH: 'PUNCH',
+    KICK: 'KICK',
+    SPECIAL: 'SPECIAL',
+    HIT: 'HIT',
+    BLOCK: 'BLOCK',
+    KNOCKDOWN: 'KNOCKDOWN',
+    VICTORY: 'VICTORY',
+    DEFEAT: 'DEFEAT'
+};
+
+// Player configs
+const P1_START_X = 200;
+const P2_START_X = 600;
+
+// Colors for placeholder rectangles
+const LISA_COLOR = '#e63946';      // Red for Lisa Su
+const LISA_COLOR2 = '#ff6b6b';     // Light red
+const JENSEN_COLOR = '#2a9d8f';    // Teal for Jensen Huang
+const JENSEN_COLOR2 = '#76c7b7';   // Light teal
+
+// Crowd CEO colors
+const CROWD_COLORS = {
+    nadella: '#0078d4',   // Microsoft blue
+    cook: '#a2aaad',      // Apple silver
+    musk: '#1da1f2',      // Tesla/X blue
+    zuckerberg: '#1877f2', // Meta blue
+    altman: '#10a37f',    // OpenAI green
+    amodei: '#d4a574',    // Anthropic tan
+    pichai: '#4285f4'     // Google blue
+};
+
+// HUD
+const HUD_HEIGHT = 50;
+const HEALTH_BAR_WIDTH = 300;
+const HEALTH_BAR_HEIGHT = 20;
+const HEALTH_BAR_Y = 15;
+
+// Fixed timestep
+const TARGET_FPS = 60;
+const FRAME_DURATION = 1000 / TARGET_FPS;
+    </script>
+    <!-- js/input.js -->
+    <script>
+// Keyboard input handler with 2-player support
+class InputManager {
+    constructor() {
+        this.keys = {};
+        this.justPressed = {};
+        this.previousKeys = {};
+
+        // P1: WASD + F/G/H
+        this.p1Map = {
+            up: 'KeyW',
+            down: 'KeyS',
+            left: 'KeyA',
+            right: 'KeyD',
+            punch: 'KeyF',
+            kick: 'KeyG',
+            special: 'KeyH'
+        };
+
+        // P2: Arrow keys + Numpad 1/2/3
+        this.p2Map = {
+            up: 'ArrowUp',
+            down: 'ArrowDown',
+            left: 'ArrowLeft',
+            right: 'ArrowRight',
+            punch: 'Numpad1',
+            kick: 'Numpad2',
+            special: 'Numpad3'
+        };
+
+        this._onKeyDown = this._onKeyDown.bind(this);
+        this._onKeyUp = this._onKeyUp.bind(this);
+
+        window.addEventListener('keydown', this._onKeyDown);
+        window.addEventListener('keyup', this._onKeyUp);
+    }
+
+    _onKeyDown(e) {
+        // Prevent default for game keys
+        if (this._isGameKey(e.code)) {
+            e.preventDefault();
+        }
+        this.keys[e.code] = true;
+    }
+
+    _onKeyUp(e) {
+        if (this._isGameKey(e.code)) {
+            e.preventDefault();
+        }
+        this.keys[e.code] = false;
+    }
+
+    _isGameKey(code) {
+        const allKeys = [
+            ...Object.values(this.p1Map),
+            ...Object.values(this.p2Map),
+            'Enter', 'Escape', 'Space', 'Digit1', 'Digit2'
+        ];
+        return allKeys.includes(code);
+    }
+
+    update() {
+        // Compute justPressed: true only on the frame the key transitions from up to down
+        for (const code in this.keys) {
+            this.justPressed[code] = this.keys[code] && !this.previousKeys[code];
+        }
+        // Copy current state for next frame
+        this.previousKeys = { ...this.keys };
+    }
+
+    // Get the input state for a player (1 or 2)
+    getPlayerInput(playerNum) {
+        const map = playerNum === 1 ? this.p1Map : this.p2Map;
+        return {
+            up: !!this.keys[map.up],
+            down: !!this.keys[map.down],
+            left: !!this.keys[map.left],
+            right: !!this.keys[map.right],
+            punch: !!this.justPressed[map.punch],
+            kick: !!this.justPressed[map.kick],
+            special: !!this.justPressed[map.special]
+        };
+    }
+
+    // Check if Enter/Space was just pressed (for menus)
+    isStartPressed() {
+        return !!this.justPressed['Enter'] || !!this.justPressed['Space'];
+    }
+
+    // Check if a specific key was just pressed
+    isKeyJustPressed(code) {
+        return !!this.justPressed[code];
+    }
+
+    isKeyDown(code) {
+        return !!this.keys[code];
+    }
+}
+    </script>
+    <!-- js/sprites.js -->
+    <script>
+// Atlas-based sprite manager (generated by build_single_html.py)
+class SpriteManager {
+    constructor() {
+        this.sheet = null;
+        this.atlas = null;
+        this.loaded = false;
+    }
+
+    // Define all expected sprite paths (identical to original)
+    getSpriteManifest() {
+        const manifest = {};
+        const fighters = ['lisa', 'jensen'];
+        const animations = {
+            idle: 2,
+            walk: 3,
+            punch: 2,
+            kick: 2,
+            special: 2,
+            hit: 2,
+            block: 1,
+            victory: 2,
+            defeat: 2
+        };
+
+        for (const fighter of fighters) {
+            manifest[fighter] = {};
+            for (const [anim, count] of Object.entries(animations)) {
+                manifest[fighter][anim] = [];
+                for (let i = 0; i < count; i++) {
+                    manifest[fighter][anim].push(`sprites/${fighter}/${anim}_${i}.png`);
+                }
+            }
+        }
+
+        const ceos = ['nadella', 'cook', 'musk', 'zuckerberg', 'altman', 'amodei', 'pichai'];
+        manifest.crowd = {};
+        for (const ceo of ceos) {
+            manifest.crowd[ceo] = [];
+            for (let i = 0; i < 4; i++) {
+                manifest.crowd[ceo].push(`sprites/crowd/${ceo}_${i}.png`);
+            }
+        }
+
+        manifest.fireball = { lisa: [], jensen: [] };
+        for (let i = 0; i < 4; i++) {
+            manifest.fireball.lisa.push(`sprites/fireball/lisa_${i}.png`);
+            manifest.fireball.jensen.push(`sprites/fireball/jensen_${i}.png`);
+        }
+
+        manifest.stage = ['sprites/stage/background.png'];
+        return manifest;
+    }
+
+    loadAll() {
+        this.atlas = typeof SPRITE_ATLAS !== 'undefined' ? SPRITE_ATLAS : {};
+        return new Promise((resolve) => {
+            this.sheet = new Image();
+            this.sheet.onload = () => { this.loaded = true; resolve(); };
+            this.sheet.onerror = () => { this.loaded = true; resolve(); };
+            this.sheet.src = 'spritesheet.webp';
+        });
+    }
+
+    getSheet() { return this.sheet; }
+
+    // Returns {x, y, w, h} atlas info or null
+    getSprite(path) {
+        return this.atlas[path] || null;
+    }
+
+    // Returns array of {x, y, w, h} or null entries
+    getFighterFrames(fighter, action) {
+        const manifest = this.getSpriteManifest();
+        const paths = manifest[fighter]?.[action] || [];
+        return paths.map(p => this.atlas[p] || null);
+    }
+
+    getCrowdFrames(ceo) {
+        const manifest = this.getSpriteManifest();
+        const paths = manifest.crowd?.[ceo] || [];
+        return paths.map(p => this.atlas[p] || null);
+    }
+
+    getStageBackground() {
+        return this.atlas['sprites/stage/background.png'] || null;
+    }
+
+    hasRealSprites(fighter) {
+        const manifest = this.getSpriteManifest();
+        if (!manifest[fighter]) return false;
+        for (const action of Object.keys(manifest[fighter])) {
+            for (const path of manifest[fighter][action]) {
+                if (this.atlas[path]) return true;
+            }
+        }
+        return false;
+    }
+}
+    </script>
+    <!-- js/fighter.js -->
+    <script>
+// Fighter class: physics, states, hitboxes, animations
+class Fighter {
+    constructor(name, x, color, color2, facingRight = true) {
+        this.name = name;
+        this.color = color;
+        this.color2 = color2;
+
+        // Position & physics
+        this.x = x;
+        this.y = GROUND_Y;
+        this.vx = 0;
+        this.vy = 0;
+        this.facingRight = facingRight;
+
+        // State
+        this.state = FSTATE.IDLE;
+        this.stateTimer = 0;
+        this.animFrame = 0;
+        this.animTimer = 0;
+
+        // Combat
+        this.hp = MAX_HP;
+        this.specialCooldown = 0;
+        this.hasHitThisAttack = false;
+        this.firedProjectile = false;
+        this.hitstunTimer = 0;
+        this.knockdownTimer = 0;
+
+        // Visual effects
+        this.hitFlashTimer = 0;
+        this.shakeOffset = 0;
+
+        // Round tracking
+        this.roundsWon = 0;
+    }
+
+    reset(x, facingRight) {
+        this.x = x;
+        this.y = GROUND_Y;
+        this.vx = 0;
+        this.vy = 0;
+        this.state = FSTATE.IDLE;
+        this.stateTimer = 0;
+        this.animFrame = 0;
+        this.animTimer = 0;
+        this.hp = MAX_HP;
+        this.specialCooldown = 0;
+        this.hasHitThisAttack = false;
+        this.firedProjectile = false;
+        this.hitstunTimer = 0;
+        this.knockdownTimer = 0;
+        this.hitFlashTimer = 0;
+        this.shakeOffset = 0;
+        this.facingRight = facingRight;
+    }
+
+    // Check if fighter is in an action state (can't be interrupted)
+    isInAction() {
+        return [FSTATE.PUNCH, FSTATE.KICK, FSTATE.SPECIAL, FSTATE.HIT, FSTATE.BLOCK, FSTATE.KNOCKDOWN].includes(this.state);
+    }
+
+    isOnGround() {
+        return this.y >= GROUND_Y;
+    }
+
+    isAttacking() {
+        return [FSTATE.PUNCH, FSTATE.KICK, FSTATE.SPECIAL].includes(this.state);
+    }
+
+    // Process input and update state
+    handleInput(input, opponent) {
+        if (this.state === FSTATE.VICTORY || this.state === FSTATE.DEFEAT) return;
+        if (this.isInAction()) return;
+
+        // Update facing direction based on opponent position
+        this.facingRight = this.x < opponent.x;
+
+        // Jump
+        if (input.up && this.isOnGround()) {
+            this.vy = JUMP_VELOCITY;
+            this.y -= 1; // Lift off ground
+            this.state = FSTATE.JUMP;
+            return;
+        }
+
+        // Attacks (priority: special > kick > punch)
+        if (input.special && this.specialCooldown <= 0) {
+            this.state = FSTATE.SPECIAL;
+            this.stateTimer = SPECIAL_FRAMES;
+            this.hasHitThisAttack = false;
+            this.firedProjectile = false;
+            this.specialCooldown = SPECIAL_COOLDOWN;
+            return;
+        }
+        if (input.kick) {
+            this.state = FSTATE.KICK;
+            this.stateTimer = KICK_FRAMES;
+            this.hasHitThisAttack = false;
+            return;
+        }
+        if (input.punch) {
+            this.state = FSTATE.PUNCH;
+            this.stateTimer = PUNCH_FRAMES;
+            this.hasHitThisAttack = false;
+            return;
+        }
+
+        // Block (hold back + down)
+        const holdingBack = this.facingRight ? input.left : input.right;
+        if (holdingBack && input.down && this.isOnGround()) {
+            this.state = FSTATE.BLOCK;
+            this.stateTimer = BLOCK_FRAMES;
+            return;
+        }
+
+        // Crouch
+        if (input.down && this.isOnGround()) {
+            this.state = FSTATE.CROUCH;
+            return;
+        }
+
+        // Walking
+        if (input.left) {
+            this.vx = -WALK_SPEED;
+            this.state = this.facingRight ? FSTATE.WALK_BACKWARD : FSTATE.WALK_FORWARD;
+            return;
+        }
+        if (input.right) {
+            this.vx = WALK_SPEED;
+            this.state = this.facingRight ? FSTATE.WALK_FORWARD : FSTATE.WALK_BACKWARD;
+            return;
+        }
+
+        // Default idle
+        this.state = FSTATE.IDLE;
+        this.vx = 0;
+    }
+
+    update(opponent) {
+        // Decrement cooldowns
+        if (this.specialCooldown > 0) this.specialCooldown--;
+        if (this.hitFlashTimer > 0) this.hitFlashTimer--;
+
+        // State timer for action states
+        if (this.stateTimer > 0) {
+            this.stateTimer--;
+            if (this.stateTimer <= 0) {
+                // Action completed, return to idle
+                if (this.state !== FSTATE.VICTORY && this.state !== FSTATE.DEFEAT) {
+                    this.state = FSTATE.IDLE;
+                    this.vx = 0;
+                }
+            }
+        }
+
+        // Knockdown recovery
+        if (this.state === FSTATE.KNOCKDOWN) {
+            this.knockdownTimer--;
+            if (this.knockdownTimer <= 0) {
+                this.state = FSTATE.IDLE;
+                this.vx = 0;
+            }
+        }
+
+        // Hit stun
+        if (this.state === FSTATE.HIT) {
+            this.hitstunTimer--;
+            if (this.hitstunTimer <= 0) {
+                this.state = FSTATE.IDLE;
+                this.vx = 0;
+            }
+        }
+
+        // Gravity
+        if (!this.isOnGround()) {
+            this.vy += GRAVITY;
+        }
+
+        // Apply velocity
+        this.x += this.vx;
+        this.y += this.vy;
+
+        // Ground collision
+        if (this.y >= GROUND_Y) {
+            this.y = GROUND_Y;
+            this.vy = 0;
+            if (this.state === FSTATE.JUMP) {
+                this.state = FSTATE.IDLE;
+            }
+        }
+
+        // Arena bounds
+        this.x = Math.max(ARENA_LEFT + FIGHTER_WIDTH / 2, Math.min(ARENA_RIGHT - FIGHTER_WIDTH / 2, this.x));
+
+        // Push apart if overlapping
+        if (opponent) {
+            const dist = Math.abs(this.x - opponent.x);
+            if (dist < FIGHTER_WIDTH && this.isOnGround() && opponent.isOnGround()) {
+                const push = (FIGHTER_WIDTH - dist) / 2;
+                if (this.x < opponent.x) {
+                    this.x -= push;
+                    opponent.x += push;
+                } else {
+                    this.x += push;
+                    opponent.x -= push;
+                }
+            }
+        }
+
+        // Friction when not walking
+        if (this.state !== FSTATE.WALK_FORWARD && this.state !== FSTATE.WALK_BACKWARD &&
+            this.state !== FSTATE.HIT && this.state !== FSTATE.KNOCKDOWN) {
+            this.vx *= 0.85;
+            if (Math.abs(this.vx) < 0.1) this.vx = 0;
+        }
+
+        // Animation
+        this.animTimer++;
+        if (this.animTimer >= 8) {
+            this.animTimer = 0;
+            this.animFrame++;
+        }
+
+        // Shake decay
+        this.shakeOffset *= 0.8;
+    }
+
+    // Get the hitbox for the current attack (world coordinates)
+    getHitbox() {
+        if (!this.isAttacking()) return null;
+
+        let hitbox, activeStart, activeEnd, elapsed;
+        elapsed = this._getAttackElapsed();
+
+        switch (this.state) {
+            case FSTATE.PUNCH:
+                hitbox = PUNCH_HITBOX;
+                activeStart = PUNCH_ACTIVE_START;
+                activeEnd = PUNCH_ACTIVE_END;
+                break;
+            case FSTATE.KICK:
+                hitbox = KICK_HITBOX;
+                activeStart = KICK_ACTIVE_START;
+                activeEnd = KICK_ACTIVE_END;
+                break;
+            case FSTATE.SPECIAL:
+                hitbox = SPECIAL_HITBOX;
+                activeStart = SPECIAL_ACTIVE_START;
+                activeEnd = SPECIAL_ACTIVE_END;
+                break;
+            default:
+                return null;
+        }
+
+        // Only active during the active frames
+        if (elapsed < activeStart || elapsed > activeEnd) return null;
+
+        const dir = this.facingRight ? 1 : -1;
+        return {
+            x: this.x + hitbox.x * dir - (this.facingRight ? 0 : hitbox.w),
+            y: this.y + hitbox.y,
+            w: hitbox.w,
+            h: hitbox.h
+        };
+    }
+
+    // Check if a fireball should be spawned this frame
+    shouldFireProjectile() {
+        if (this.state !== FSTATE.SPECIAL || this.firedProjectile) return false;
+        const elapsed = this._getAttackElapsed();
+        // Fire at the release frame
+        if (elapsed >= SPECIAL_ACTIVE_START) {
+            this.firedProjectile = true;
+            return true;
+        }
+        return false;
+    }
+
+    // Get the spawn position for a projectile
+    getProjectileSpawnPos() {
+        const dir = this.facingRight ? 1 : -1;
+        return {
+            x: this.x + dir * 50,
+            y: this.y - FIGHTER_HEIGHT * 0.55
+        };
+    }
+
+    // Get the hurtbox (world coordinates)
+    getHurtbox() {
+        const hb = this.state === FSTATE.CROUCH ? CROUCH_HURTBOX : HURTBOX;
+        return {
+            x: this.x + hb.x,
+            y: this.y + hb.y,
+            w: hb.w,
+            h: hb.h
+        };
+    }
+
+    _getAttackElapsed() {
+        switch (this.state) {
+            case FSTATE.PUNCH: return PUNCH_FRAMES - this.stateTimer;
+            case FSTATE.KICK: return KICK_FRAMES - this.stateTimer;
+            case FSTATE.SPECIAL: return SPECIAL_FRAMES - this.stateTimer;
+            default: return 0;
+        }
+    }
+
+    // Take damage
+    takeDamage(amount, attackerX) {
+        const isBlocking = this.state === FSTATE.BLOCK;
+        const actualDamage = isBlocking ? Math.ceil(amount * (1 - BLOCK_REDUCTION)) : amount;
+
+        this.hp = Math.max(0, this.hp - actualDamage);
+        this.hitFlashTimer = 6;
+
+        if (isBlocking) {
+            // Push back slightly when blocking
+            const dir = this.x < attackerX ? -1 : 1;
+            this.vx = dir * KNOCKBACK_FORCE * 0.3;
+            this.stateTimer = BLOCK_FRAMES;
+        } else if (amount >= SPECIAL_DAMAGE) {
+            // Knockdown from special
+            this.state = FSTATE.KNOCKDOWN;
+            this.knockdownTimer = KNOCKDOWN_FRAMES;
+            const dir = this.x < attackerX ? -1 : 1;
+            this.vx = dir * KNOCKBACK_FORCE * 1.5;
+            this.vy = -6;
+            this.shakeOffset = 8;
+        } else {
+            // Hitstun
+            this.state = FSTATE.HIT;
+            this.hitstunTimer = HITSTUN_FRAMES;
+            const dir = this.x < attackerX ? -1 : 1;
+            this.vx = dir * KNOCKBACK_FORCE;
+            this.shakeOffset = 4;
+        }
+    }
+
+    // Get attack damage for current state
+    getAttackDamage() {
+        switch (this.state) {
+            case FSTATE.PUNCH: return PUNCH_DAMAGE;
+            case FSTATE.KICK: return KICK_DAMAGE;
+            case FSTATE.SPECIAL: return SPECIAL_DAMAGE;
+            default: return 0;
+        }
+    }
+
+    // Draw the fighter (placeholder rectangles)
+    draw(ctx, spriteManager) {
+        const sx = this.x + this.shakeOffset;
+
+        // Try to draw sprite first
+        if (spriteManager && spriteManager.hasRealSprites(this.name)) {
+            this._drawSprite(ctx, spriteManager, sx);
+            return;
+        }
+
+        // Fallback: colored rectangles
+        this._drawRectangle(ctx, sx);
+    }
+
+    _drawSprite(ctx, spriteManager, sx) {
+        const stateToAnim = {
+            [FSTATE.IDLE]: 'idle',
+            [FSTATE.WALK_FORWARD]: 'walk',
+            [FSTATE.WALK_BACKWARD]: 'walk',
+            [FSTATE.CROUCH]: 'idle',
+            [FSTATE.JUMP]: 'idle',
+            [FSTATE.PUNCH]: 'punch',
+            [FSTATE.KICK]: 'kick',
+            [FSTATE.SPECIAL]: 'special',
+            [FSTATE.HIT]: 'hit',
+            [FSTATE.BLOCK]: 'block',
+            [FSTATE.KNOCKDOWN]: 'hit',
+            [FSTATE.VICTORY]: 'victory',
+            [FSTATE.DEFEAT]: 'defeat'
+        };
+
+        const animName = stateToAnim[this.state] || 'idle';
+        const frames = spriteManager.getFighterFrames(this.name, animName);
+        const validFrames = frames.filter(f => f !== null);
+
+        if (validFrames.length === 0) {
+            this._drawRectangle(ctx, sx);
+            return;
+        }
+
+        const frameIdx = this.animFrame % validFrames.length;
+        const info = validFrames[frameIdx];
+
+        // Use idle sprite height as reference so all states share the same scale.
+        // This prevents hit/defeat sprites from being stretched to full height.
+        if (!this._idleRefHeight) {
+            const idleFrames = spriteManager.getFighterFrames(this.name, 'idle');
+            const validIdle = idleFrames.filter(f => f !== null);
+            this._idleRefHeight = validIdle.length > 0 ? validIdle[0].h : info.h;
+        }
+
+        const scale = FIGHTER_HEIGHT / this._idleRefHeight;
+        const drawW = info.w * scale;
+        const drawH = info.h * scale;
+        const sheet = spriteManager.getSheet();
+
+        ctx.save();
+
+        // Hit flash
+        if (this.hitFlashTimer > 0) {
+            ctx.globalAlpha = 0.6;
+        }
+
+        // Flip if facing left
+        if (!this.facingRight) {
+            ctx.translate(sx, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(sheet, info.x, info.y, info.w, info.h, -drawW / 2, this.y - drawH, drawW, drawH);
+        } else {
+            ctx.drawImage(sheet, info.x, info.y, info.w, info.h, sx - drawW / 2, this.y - drawH, drawW, drawH);
+        }
+
+        ctx.restore();
+    }
+
+    _drawRectangle(ctx, sx) {
+        ctx.save();
+
+        const bodyH = this.state === FSTATE.CROUCH ? 70 : FIGHTER_HEIGHT;
+        const bodyY = this.y - bodyH;
+
+        // Hit flash effect
+        if (this.hitFlashTimer > 0 && this.hitFlashTimer % 2 === 0) {
+            ctx.fillStyle = '#ffffff';
+        } else {
+            ctx.fillStyle = this.color;
+        }
+
+        // Body
+        ctx.fillRect(sx - FIGHTER_WIDTH / 2, bodyY, FIGHTER_WIDTH, bodyH);
+
+        // Head
+        ctx.fillStyle = this.color2;
+        const headSize = 24;
+        ctx.fillRect(sx - headSize / 2, bodyY - headSize + 4, headSize, headSize);
+
+        // Attack extension
+        if (this.isAttacking()) {
+            const hitbox = this.getHitbox();
+            if (hitbox) {
+                ctx.fillStyle = this.state === FSTATE.SPECIAL ? '#ffff00' : this.color2;
+                ctx.globalAlpha = 0.7;
+                ctx.fillRect(hitbox.x, hitbox.y, hitbox.w, hitbox.h);
+                ctx.globalAlpha = 1.0;
+            }
+        }
+
+        // Name label
+        ctx.fillStyle = '#fff';
+        ctx.font = '8px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(this.name === 'lisa' ? 'LISA' : 'JENSEN', sx, bodyY - 20);
+
+        // Knockdown visual
+        if (this.state === FSTATE.KNOCKDOWN) {
+            ctx.globalAlpha = 0.5;
+            ctx.fillStyle = this.color;
+            ctx.fillRect(sx - FIGHTER_WIDTH, this.y - 20, FIGHTER_WIDTH * 2, 20);
+            ctx.globalAlpha = 1.0;
+        }
+
+        // Block visual
+        if (this.state === FSTATE.BLOCK) {
+            ctx.strokeStyle = '#88ccff';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(sx - FIGHTER_WIDTH / 2 - 4, bodyY - 4, FIGHTER_WIDTH + 8, bodyH + 8);
+        }
+
+        ctx.restore();
+    }
+}
+    </script>
+    <!-- js/projectile.js -->
+    <script>
+// Projectile class for fireball special moves
+class Projectile {
+    constructor(owner, x, y, facingRight) {
+        this.owner = owner;           // 'lisa' or 'jensen'
+        this.x = x;
+        this.y = y;
+        this.facingRight = facingRight;
+        this.speed = 5;
+        this.active = true;
+        this.damage = SPECIAL_DAMAGE;
+        this.animFrame = 0;
+        this.animTimer = 0;
+        this.impacting = false;       // true when hitting something
+        this.impactTimer = 0;
+
+        // Hitbox size
+        this.width = 60;
+        this.height = 45;
+    }
+
+    update() {
+        if (!this.active) return;
+
+        if (this.impacting) {
+            this.impactTimer--;
+            if (this.impactTimer <= 0) {
+                this.active = false;
+            }
+            return;
+        }
+
+        // Move forward
+        this.x += this.facingRight ? this.speed : -this.speed;
+
+        // Off-screen check
+        if (this.x < -50 || this.x > CANVAS_WIDTH + 50) {
+            this.active = false;
+        }
+
+        // Animation
+        this.animTimer++;
+        if (this.animTimer >= 6) {
+            this.animTimer = 0;
+            this.animFrame = (this.animFrame + 1) % 3; // cycle frames 0-2
+        }
+    }
+
+    getHitbox() {
+        if (this.impacting) return null;
+        return {
+            x: this.x - this.width / 2,
+            y: this.y - this.height / 2,
+            w: this.width,
+            h: this.height
+        };
+    }
+
+    // Called when the fireball hits a target
+    impact() {
+        this.impacting = true;
+        this.impactTimer = 10;
+        this.animFrame = 3; // impact/explosion frame
+    }
+
+    draw(ctx, spriteManager) {
+        if (!this.active) return;
+
+        // Try sprite first
+        const prefix = this.owner === 'lisa' ? 'lisa' : 'jensen';
+        const spritePath = `sprites/fireball/${prefix}_${this.animFrame}.png`;
+        const sprite = spriteManager?.getSprite(spritePath);
+
+        ctx.save();
+
+        if (sprite) {
+            const targetH = 70;
+            const scale = targetH / sprite.h;
+            const drawW = sprite.w * scale;
+            const drawH = targetH;
+            const sheet = spriteManager.getSheet();
+
+            if (!this.facingRight) {
+                ctx.translate(this.x, 0);
+                ctx.scale(-1, 1);
+                ctx.drawImage(sheet, sprite.x, sprite.y, sprite.w, sprite.h, -drawW / 2, this.y - drawH / 2, drawW, drawH);
+            } else {
+                ctx.drawImage(sheet, sprite.x, sprite.y, sprite.w, sprite.h, this.x - drawW / 2, this.y - drawH / 2, drawW, drawH);
+            }
+        } else {
+            // Fallback: colored circle
+            const color = this.owner === 'lisa' ? '#ff4444' : '#44ff44';
+            const glowColor = this.owner === 'lisa' ? '#ff8800' : '#88ffaa';
+
+            if (this.impacting) {
+                // Explosion effect
+                const progress = this.impactTimer / 10;
+                const radius = 25 * (1.5 - progress);
+                ctx.globalAlpha = progress;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, radius, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, radius * 0.7, 0, Math.PI * 2);
+                ctx.fillStyle = color;
+                ctx.fill();
+            } else {
+                // Fireball with trail
+                const trailDir = this.facingRight ? -1 : 1;
+
+                // Trail particles
+                ctx.globalAlpha = 0.4;
+                for (let i = 1; i <= 3; i++) {
+                    const tx = this.x + trailDir * i * 8;
+                    const radius = 10 - i * 2;
+                    ctx.beginPath();
+                    ctx.arc(tx, this.y + Math.sin(this.animTimer + i) * 2, radius, 0, Math.PI * 2);
+                    ctx.fillStyle = glowColor;
+                    ctx.fill();
+                }
+
+                // Main fireball
+                ctx.globalAlpha = 1;
+                // Outer glow
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 16, 0, Math.PI * 2);
+                ctx.fillStyle = glowColor;
+                ctx.fill();
+                // Inner core
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 10, 0, Math.PI * 2);
+                ctx.fillStyle = color;
+                ctx.fill();
+                // Bright center
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 5, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+            }
+        }
+
+        ctx.restore();
+    }
+}
+    </script>
+    <!-- js/ai.js -->
+    <script>
+// CPU opponent AI — distance-based state machine
+class AIController {
+    constructor(difficulty = 0.5) {
+        // difficulty: 0.0 (easy) to 1.0 (hard)
+        this.difficulty = difficulty;
+        this.reactionTimer = 0;
+        this.decisionTimer = 0;
+        this.currentDecision = null;
+        this.actionCooldown = 0;
+    }
+
+    // Returns an input object like InputManager.getPlayerInput()
+    getInput(fighter, opponent) {
+        const input = {
+            up: false,
+            down: false,
+            left: false,
+            right: false,
+            punch: false,
+            kick: false,
+            special: false
+        };
+
+        // Don't make decisions if in an action state
+        if (fighter.isInAction()) return input;
+
+        // Reaction delay — harder AI reacts faster
+        this.reactionTimer++;
+        const reactionDelay = Math.floor(15 - this.difficulty * 12);
+        if (this.reactionTimer < reactionDelay) return input;
+        this.reactionTimer = 0;
+
+        // Decision cooldown
+        if (this.actionCooldown > 0) {
+            this.actionCooldown--;
+            // Still approach during cooldown
+            return this._approachInput(fighter, opponent);
+        }
+
+        const dist = Math.abs(fighter.x - opponent.x);
+        const isClose = dist < 90;
+        const isMedium = dist < 200;
+        const opponentAttacking = opponent.isAttacking();
+
+        // If opponent is attacking and we're close, try to block
+        if (opponentAttacking && isClose && Math.random() < 0.3 + this.difficulty * 0.4) {
+            const holdBack = fighter.x < opponent.x ? true : false;
+            input.left = holdBack === (fighter.facingRight);
+            input.right = holdBack !== (fighter.facingRight);
+            input.down = true;
+            return input;
+        }
+
+        if (isClose) {
+            // Close range: attack
+            return this._attackDecision(fighter, opponent, input);
+        } else if (isMedium) {
+            // Medium range: approach or special
+            if (Math.random() < 0.15 + this.difficulty * 0.1 && fighter.specialCooldown <= 0) {
+                input.special = true;
+                this.actionCooldown = 30;
+                return input;
+            }
+            return this._approachInput(fighter, opponent);
+        } else {
+            // Far range: approach
+            return this._approachInput(fighter, opponent);
+        }
+    }
+
+    _attackDecision(fighter, opponent, input) {
+        const roll = Math.random();
+        const canSpecial = fighter.specialCooldown <= 0;
+
+        if (roll < 0.1 + this.difficulty * 0.1 && canSpecial) {
+            input.special = true;
+            this.actionCooldown = 20;
+        } else if (roll < 0.45) {
+            input.punch = true;
+            this.actionCooldown = 10;
+        } else if (roll < 0.75) {
+            input.kick = true;
+            this.actionCooldown = 12;
+        } else {
+            // Occasionally jump attack
+            input.up = true;
+            if (Math.random() < 0.5) {
+                input.punch = true;
+            }
+            this.actionCooldown = 15;
+        }
+
+        return input;
+    }
+
+    _approachInput(fighter, opponent) {
+        const input = {
+            up: false, down: false, left: false, right: false,
+            punch: false, kick: false, special: false
+        };
+
+        // Move toward opponent
+        if (fighter.x < opponent.x) {
+            input.right = true;
+        } else {
+            input.left = true;
+        }
+
+        // Occasionally jump while approaching
+        if (Math.random() < 0.01 + this.difficulty * 0.01) {
+            input.up = true;
+        }
+
+        return input;
+    }
+}
+    </script>
+    <!-- js/renderer.js -->
+    <script>
+// Canvas rendering: stage, fighters, HUD, crowd
+class Renderer {
+    constructor(canvas, spriteManager) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.sprites = spriteManager;
+        this.screenShake = 0;
+        this.crowdAnimTimer = 0;
+        this.hitSparks = []; // {x, y, timer, size}
+    }
+
+    // Add a hit spark effect at a position
+    addHitSpark(x, y, big) {
+        this.hitSparks.push({
+            x, y,
+            timer: big ? 12 : 8,
+            maxTimer: big ? 12 : 8,
+            size: big ? 30 : 18
+        });
+    }
+
+    // Draw all active hit sparks
+    drawHitSparks() {
+        const ctx = this.ctx;
+        for (let i = this.hitSparks.length - 1; i >= 0; i--) {
+            const spark = this.hitSparks[i];
+            const progress = spark.timer / spark.maxTimer;
+            const size = spark.size * progress;
+
+            ctx.save();
+            ctx.globalAlpha = progress;
+            ctx.translate(spark.x, spark.y);
+
+            // Star burst effect
+            ctx.fillStyle = '#ffffff';
+            for (let a = 0; a < 8; a++) {
+                const angle = (a / 8) * Math.PI * 2 + (1 - progress) * 2;
+                const len = size * (0.5 + Math.random() * 0.5);
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(Math.cos(angle) * len, Math.sin(angle) * len);
+                ctx.lineWidth = 3 * progress;
+                ctx.strokeStyle = a % 2 === 0 ? '#ffff00' : '#ffffff';
+                ctx.stroke();
+            }
+
+            // Center flash
+            ctx.beginPath();
+            ctx.arc(0, 0, size * 0.3, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+
+            ctx.restore();
+
+            spark.timer--;
+            if (spark.timer <= 0) {
+                this.hitSparks.splice(i, 1);
+            }
+        }
+    }
+
+    clear() {
+        this.ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    }
+
+    // Draw the stage background
+    drawStage() {
+        const ctx = this.ctx;
+        const bg = this.sprites?.getStageBackground();
+
+        if (bg) {
+            const sheet = this.sprites.getSheet();
+            ctx.drawImage(sheet, bg.x, bg.y, bg.w, bg.h, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+        } else {
+            // Placeholder stage: AI data center
+            // Sky / ceiling
+            const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+            grad.addColorStop(0, '#0a0a2e');
+            grad.addColorStop(0.3, '#1a1a4e');
+            grad.addColorStop(0.7, '#1e2a3a');
+            grad.addColorStop(1, '#2a2a3a');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+            // Server racks in background
+            ctx.fillStyle = '#151525';
+            for (let i = 0; i < 10; i++) {
+                const rx = 30 + i * 78;
+                ctx.fillRect(rx, 60, 60, 280);
+
+                // LED lights on racks
+                for (let j = 0; j < 12; j++) {
+                    ctx.fillStyle = Math.random() > 0.3 ? '#00ff41' : '#ff3333';
+                    ctx.fillRect(rx + 5, 80 + j * 22, 4, 3);
+                    ctx.fillRect(rx + 50, 80 + j * 22, 4, 3);
+                    ctx.fillStyle = '#151525';
+                }
+            }
+
+            // Floor
+            ctx.fillStyle = '#2a2a3a';
+            ctx.fillRect(0, GROUND_Y, CANVAS_WIDTH, CANVAS_HEIGHT - GROUND_Y);
+
+            // Floor grid lines
+            ctx.strokeStyle = '#3a3a4a';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < CANVAS_WIDTH; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(i, GROUND_Y);
+                ctx.lineTo(i, CANVAS_HEIGHT);
+                ctx.stroke();
+            }
+            for (let j = GROUND_Y; j < CANVAS_HEIGHT; j += 20) {
+                ctx.beginPath();
+                ctx.moveTo(0, j);
+                ctx.lineTo(CANVAS_WIDTH, j);
+                ctx.stroke();
+            }
+
+            // "AMD" and "NVIDIA" banners
+            ctx.save();
+            ctx.font = '14px "Press Start 2P", monospace';
+            ctx.fillStyle = '#e63946';
+            ctx.globalAlpha = 0.3;
+            ctx.fillText('AMD', 100, 50);
+            ctx.fillStyle = '#76b900';
+            ctx.fillText('NVIDIA', 580, 50);
+            ctx.globalAlpha = 1;
+            ctx.restore();
+        }
+    }
+
+    // Draw the crowd of CEO sprites in 2-2-3 cluster layout
+    drawCrowd() {
+        this.crowdAnimTimer++;
+        const ctx = this.ctx;
+        const ceos = Object.keys(CROWD_COLORS);
+        const crowdY = CROWD_Y;
+
+        // 2-3-2 cluster layout: left aisle, center aisle, right aisle
+        const crowdLayout = [
+            // Left aisle (2 CEOs) - face right (default)
+            { idx: 0, x: 130, speed: 13, offset: 0, flip: false },
+            { idx: 1, x: 190, speed: 17, offset: 7, flip: false },
+            // Center aisle (3 CEOs) - Altman (idx 4) flipped
+            { idx: 2, x: 340, speed: 11, offset: 3, flip: false },
+            { idx: 3, x: 400, speed: 19, offset: 12, flip: false },
+            { idx: 4, x: 460, speed: 15, offset: 5, flip: true },
+            // Right aisle (2 CEOs) - face left (flipped)
+            { idx: 5, x: 615, speed: 12, offset: 9, flip: true },
+            { idx: 6, x: 675, speed: 16, offset: 2, flip: true },
+        ];
+
+        ctx.save();
+        for (const slot of crowdLayout) {
+            const ceo = ceos[slot.idx];
+            const cx = slot.x;
+
+            const frames = this.sprites?.getCrowdFrames(ceo) || [];
+            const validFrames = frames.filter(f => f !== null);
+
+            if (validFrames.length > 0) {
+                // Each CEO animates at their own speed with their own offset
+                const frameIdx = Math.floor((this.crowdAnimTimer + slot.offset * 10) / slot.speed) % validFrames.length;
+                const info = validFrames[frameIdx];
+                const targetH = 130;
+                const scale = targetH / info.h;
+                const drawW = info.w * scale;
+                const sheet = this.sprites.getSheet();
+
+                if (slot.flip) {
+                    ctx.save();
+                    ctx.translate(cx, 0);
+                    ctx.scale(-1, 1);
+                    ctx.drawImage(sheet, info.x, info.y, info.w, info.h, -drawW / 2, crowdY - targetH, drawW, targetH);
+                    ctx.restore();
+                } else {
+                    ctx.drawImage(sheet, info.x, info.y, info.w, info.h, cx - drawW / 2, crowdY - targetH, drawW, targetH);
+                }
+            } else {
+                // Placeholder: bouncing colored rectangles with individual timing
+                const bounce = Math.sin(this.crowdAnimTimer * (0.03 + slot.idx * 0.01) + slot.offset) * 4;
+                ctx.fillStyle = CROWD_COLORS[ceo];
+                ctx.fillRect(cx - 10, crowdY - 50 + bounce, 20, 40);
+
+                ctx.fillRect(cx - 6, crowdY - 60 + bounce, 12, 12);
+
+                const armAngle = Math.sin(this.crowdAnimTimer * (0.05 + slot.idx * 0.015) + slot.offset) * 8;
+                ctx.fillRect(cx - 16, crowdY - 42 + armAngle, 8, 4);
+                ctx.fillRect(cx + 8, crowdY - 42 - armAngle, 8, 4);
+            }
+        }
+        ctx.restore();
+    }
+
+    // Draw health bars, timer, round indicators
+    drawHUD(p1, p2, timer, roundNum) {
+        const ctx = this.ctx;
+
+        // HUD background
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+        ctx.fillRect(0, 0, CANVAS_WIDTH, HUD_HEIGHT);
+
+        // P1 Health bar (left side)
+        this._drawHealthBar(ctx, 20, HEALTH_BAR_Y, HEALTH_BAR_WIDTH, p1.hp, p1.color, false);
+
+        // P2 Health bar (right side, fills from right)
+        this._drawHealthBar(ctx, CANVAS_WIDTH - 20 - HEALTH_BAR_WIDTH, HEALTH_BAR_Y, HEALTH_BAR_WIDTH, p2.hp, p2.color, true);
+
+        // Names
+        ctx.font = '10px "Press Start 2P", monospace';
+        ctx.fillStyle = p1.color2;
+        ctx.textAlign = 'left';
+        ctx.fillText('LISA SU', 22, HEALTH_BAR_Y + HEALTH_BAR_HEIGHT + 14);
+
+        ctx.fillStyle = p2.color2;
+        ctx.textAlign = 'right';
+        ctx.fillText('JENSEN HUANG', CANVAS_WIDTH - 22, HEALTH_BAR_Y + HEALTH_BAR_HEIGHT + 14);
+
+        // Timer
+        ctx.font = '20px "Press Start 2P", monospace';
+        ctx.fillStyle = timer <= 10 ? '#ff3333' : '#ffcc00';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(Math.ceil(timer)).padStart(2, '0'), CANVAS_WIDTH / 2, HEALTH_BAR_Y + 20);
+
+        // Round indicators
+        this._drawRoundDots(ctx, CANVAS_WIDTH / 2 - 60, HEALTH_BAR_Y + 30, p1.roundsWon);
+        this._drawRoundDots(ctx, CANVAS_WIDTH / 2 + 40, HEALTH_BAR_Y + 30, p2.roundsWon);
+    }
+
+    _drawHealthBar(ctx, x, y, width, hp, color, fromRight) {
+        // Background
+        ctx.fillStyle = '#333';
+        ctx.fillRect(x, y, width, HEALTH_BAR_HEIGHT);
+
+        // Health fill
+        const fillWidth = (hp / MAX_HP) * width;
+        const hpRatio = hp / MAX_HP;
+        let barColor;
+        if (hpRatio > 0.5) barColor = '#44cc44';
+        else if (hpRatio > 0.25) barColor = '#cccc44';
+        else barColor = '#cc4444';
+
+        if (fromRight) {
+            ctx.fillStyle = barColor;
+            ctx.fillRect(x + width - fillWidth, y, fillWidth, HEALTH_BAR_HEIGHT);
+        } else {
+            ctx.fillStyle = barColor;
+            ctx.fillRect(x, y, fillWidth, HEALTH_BAR_HEIGHT);
+        }
+
+        // Border
+        ctx.strokeStyle = '#888';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, width, HEALTH_BAR_HEIGHT);
+    }
+
+    _drawRoundDots(ctx, x, y, wins) {
+        for (let i = 0; i < ROUNDS_TO_WIN; i++) {
+            ctx.beginPath();
+            ctx.arc(x + i * 18, y, 5, 0, Math.PI * 2);
+            if (i < wins) {
+                ctx.fillStyle = '#ffcc00';
+                ctx.fill();
+            } else {
+                ctx.strokeStyle = '#666';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+        }
+    }
+
+    // Draw title screen
+    drawTitleScreen(frameCount) {
+        const ctx = this.ctx;
+
+        // Background
+        this.drawStage();
+
+        // Overlay
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+        ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+        // Title
+        ctx.save();
+        ctx.textAlign = 'center';
+
+        // Main title with glow
+        ctx.shadowColor = '#ff6600';
+        ctx.shadowBlur = 20;
+        ctx.font = '28px "Press Start 2P", monospace';
+        ctx.fillStyle = '#ff6600';
+        ctx.fillText('AI FIGHTERS', CANVAS_WIDTH / 2, 120);
+
+        ctx.shadowBlur = 0;
+        ctx.font = '12px "Press Start 2P", monospace';
+        ctx.fillStyle = '#ffcc00';
+        ctx.fillText('STREET FIGHTER II STYLE', CANVAS_WIDTH / 2, 150);
+
+        // VS display
+        ctx.font = '16px "Press Start 2P", monospace';
+        ctx.fillStyle = LISA_COLOR2;
+        ctx.fillText('LISA SU', CANVAS_WIDTH / 2 - 130, 220);
+        ctx.fillStyle = '#fff';
+        ctx.fillText('VS', CANVAS_WIDTH / 2, 220);
+        ctx.fillStyle = JENSEN_COLOR2;
+        ctx.fillText('JENSEN', CANVAS_WIDTH / 2 + 130, 220);
+
+        // Blink "Press Start"
+        if (Math.floor(frameCount / 30) % 2 === 0) {
+            ctx.font = '12px "Press Start 2P", monospace';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('PRESS ENTER TO START', CANVAS_WIDTH / 2, 320);
+        }
+
+        // Credits
+        ctx.font = '8px "Press Start 2P", monospace';
+        ctx.fillStyle = '#666';
+        ctx.fillText('AMD INTERNAL USE ONLY', CANVAS_WIDTH / 2, 420);
+
+        ctx.restore();
+    }
+
+    // Draw mode selection
+    drawModeSelect(selectedMode) {
+        const ctx = this.ctx;
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+        ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+        ctx.save();
+        ctx.textAlign = 'center';
+
+        ctx.font = '20px "Press Start 2P", monospace';
+        ctx.fillStyle = '#ffcc00';
+        ctx.fillText('SELECT MODE', CANVAS_WIDTH / 2, 120);
+
+        // Option 1
+        ctx.font = '14px "Press Start 2P", monospace';
+        ctx.fillStyle = selectedMode === 0 ? '#ffffff' : '#666';
+        ctx.fillText(selectedMode === 0 ? '> 1 PLAYER <' : '1 PLAYER', CANVAS_WIDTH / 2, 200);
+
+        // Option 2
+        ctx.fillStyle = selectedMode === 1 ? '#ffffff' : '#666';
+        ctx.fillText(selectedMode === 1 ? '> 2 PLAYERS <' : '2 PLAYERS', CANVAS_WIDTH / 2, 250);
+
+        ctx.font = '10px "Press Start 2P", monospace';
+        ctx.fillStyle = '#888';
+        ctx.fillText('UP/DOWN TO SELECT, ENTER TO CONFIRM', CANVAS_WIDTH / 2, 350);
+
+        ctx.restore();
+    }
+
+    // Draw fight intro ("Round X - FIGHT!")
+    drawFightIntro(roundNum, introTimer) {
+        const ctx = this.ctx;
+        const progress = 1 - (introTimer / ROUND_INTRO_FRAMES);
+
+        ctx.save();
+        ctx.textAlign = 'center';
+
+        if (progress < 0.5) {
+            // "ROUND X"
+            ctx.font = '24px "Press Start 2P", monospace';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(`ROUND ${roundNum}`, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+        } else {
+            // "FIGHT!"
+            const scale = 1 + (progress - 0.5) * 2;
+            ctx.font = `${Math.floor(30 * scale)}px "Press Start 2P", monospace`;
+            ctx.fillStyle = '#ff3333';
+            ctx.shadowColor = '#ff0000';
+            ctx.shadowBlur = 20;
+            ctx.fillText('FIGHT!', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+        }
+
+        ctx.restore();
+    }
+
+    // Draw round end text
+    drawRoundEnd(winner, isTimeout) {
+        const ctx = this.ctx;
+
+        ctx.save();
+        ctx.textAlign = 'center';
+
+        ctx.font = '28px "Press Start 2P", monospace';
+        ctx.shadowColor = '#ff0000';
+        ctx.shadowBlur = 15;
+
+        if (isTimeout) {
+            ctx.fillStyle = '#ffcc00';
+            ctx.fillText('TIME UP!', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 20);
+        } else {
+            ctx.fillStyle = '#ff3333';
+            ctx.fillText('K.O.!', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 20);
+        }
+
+        if (winner) {
+            ctx.font = '14px "Press Start 2P", monospace';
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = winner.color2;
+            const name = winner.name === 'lisa' ? 'LISA SU' : 'JENSEN HUANG';
+            ctx.fillText(`${name} WINS!`, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 20);
+        }
+
+        ctx.restore();
+    }
+
+    // Draw match end
+    drawMatchEnd(winner) {
+        const ctx = this.ctx;
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+        ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+        ctx.save();
+        ctx.textAlign = 'center';
+
+        ctx.font = '20px "Press Start 2P", monospace';
+        ctx.shadowColor = '#ffcc00';
+        ctx.shadowBlur = 20;
+        ctx.fillStyle = '#ffcc00';
+        const name = winner.name === 'lisa' ? 'LISA SU' : 'JENSEN HUANG';
+        ctx.fillText(`${name}`, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 30);
+        ctx.fillText('WINS THE MATCH!', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 10);
+
+        ctx.shadowBlur = 0;
+        if (Math.floor(Date.now() / 500) % 2 === 0) {
+            ctx.font = '10px "Press Start 2P", monospace';
+            ctx.fillStyle = '#fff';
+            ctx.fillText('PRESS ENTER TO CONTINUE', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 60);
+        }
+
+        ctx.restore();
+    }
+
+    // Draw "DEMO" label during demo mode
+    drawDemoLabel() {
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.font = '10px "Press Start 2P", monospace';
+        ctx.fillStyle = '#ffcc00';
+        ctx.textAlign = 'center';
+        ctx.fillText('DEMO - PRESS ENTER TO PLAY', CANVAS_WIDTH / 2, CANVAS_HEIGHT - 15);
+        ctx.restore();
+    }
+
+    // Apply screen shake
+    applyScreenShake(intensity) {
+        this.screenShake = intensity;
+    }
+
+    beginFrame() {
+        this.ctx.save();
+        if (this.screenShake > 0.5) {
+            const sx = (Math.random() - 0.5) * this.screenShake;
+            const sy = (Math.random() - 0.5) * this.screenShake;
+            this.ctx.translate(sx, sy);
+            this.screenShake *= 0.9;
+        }
+    }
+
+    endFrame() {
+        this.ctx.restore();
+    }
+}
+    </script>
+    <!-- js/game.js -->
+    <script>
+// Main game loop: state machine, round management
+class Game {
+    constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.canvas.width = CANVAS_WIDTH;
+        this.canvas.height = CANVAS_HEIGHT;
+
+        this.spriteManager = new SpriteManager();
+        this.renderer = new Renderer(this.canvas, this.spriteManager);
+        this.input = new InputManager();
+
+        // Fighters
+        this.p1 = new Fighter('lisa', P1_START_X, LISA_COLOR, LISA_COLOR2, true);
+        this.p2 = new Fighter('jensen', P2_START_X, JENSEN_COLOR, JENSEN_COLOR2, false);
+
+        // AI controllers
+        this.ai1 = new AIController(0.4); // Demo AI for P1
+        this.ai2 = new AIController(0.5); // CPU opponent
+
+        // Game state
+        this.state = STATE.TITLE;
+        this.frameCount = 0;
+        this.roundNum = 1;
+        this.roundTimer = ROUND_TIME;
+        this.introTimer = 0;
+        this.endTimer = 0;
+        this.roundWinner = null;
+        this.matchWinner = null;
+        this.isTimeout = false;
+
+        // Projectiles
+        this.projectiles = [];
+
+        // Mode: 0 = demo, 1 = 1P, 2 = 2P
+        this.gameMode = 0;
+        this.selectedMode = 0; // Menu cursor
+
+        // Timing
+        this.lastTime = 0;
+        this.accumulator = 0;
+
+        // Start loading sprites then begin
+        this.spriteManager.loadAll().then(() => {
+            this._startDemoMode();
+            requestAnimationFrame((t) => this.loop(t));
+        });
+    }
+
+    loop(timestamp) {
+        if (this.lastTime === 0) this.lastTime = timestamp;
+        const dt = timestamp - this.lastTime;
+        this.lastTime = timestamp;
+
+        this.accumulator += dt;
+
+        // Fixed timestep updates
+        while (this.accumulator >= FRAME_DURATION) {
+            this.update();
+            this.accumulator -= FRAME_DURATION;
+        }
+
+        this.render();
+        requestAnimationFrame((t) => this.loop(t));
+    }
+
+    update() {
+        this.frameCount++;
+        this.input.update();
+
+        switch (this.state) {
+            case STATE.TITLE:
+                this._updateTitle();
+                break;
+            case STATE.DEMO:
+                this._updateDemo();
+                break;
+            case STATE.MODE_SELECT:
+                this._updateModeSelect();
+                break;
+            case STATE.FIGHT_INTRO:
+                this._updateFightIntro();
+                break;
+            case STATE.FIGHTING:
+                this._updateFighting();
+                break;
+            case STATE.ROUND_END:
+                this._updateRoundEnd();
+                break;
+            case STATE.MATCH_END:
+                this._updateMatchEnd();
+                break;
+        }
+    }
+
+    render() {
+        this.renderer.clear();
+        this.renderer.beginFrame();
+
+        switch (this.state) {
+            case STATE.TITLE:
+                this.renderer.drawTitleScreen(this.frameCount);
+                break;
+
+            case STATE.DEMO:
+                this.renderer.drawStage();
+                this.renderer.drawCrowd();
+                this.p1.draw(this.renderer.ctx, this.spriteManager);
+                this.p2.draw(this.renderer.ctx, this.spriteManager);
+                this._drawProjectiles();
+                this.renderer.drawHitSparks();
+                this.renderer.drawHUD(this.p1, this.p2, this.roundTimer, this.roundNum);
+                this.renderer.drawDemoLabel();
+                break;
+
+            case STATE.MODE_SELECT:
+                this.renderer.drawModeSelect(this.selectedMode);
+                break;
+
+            case STATE.FIGHT_INTRO:
+                this.renderer.drawStage();
+                this.renderer.drawCrowd();
+                this.p1.draw(this.renderer.ctx, this.spriteManager);
+                this.p2.draw(this.renderer.ctx, this.spriteManager);
+                this.renderer.drawHUD(this.p1, this.p2, this.roundTimer, this.roundNum);
+                this.renderer.drawFightIntro(this.roundNum, this.introTimer);
+                break;
+
+            case STATE.FIGHTING:
+                this.renderer.drawStage();
+                this.renderer.drawCrowd();
+                this.p1.draw(this.renderer.ctx, this.spriteManager);
+                this.p2.draw(this.renderer.ctx, this.spriteManager);
+                this._drawProjectiles();
+                this.renderer.drawHitSparks();
+                this.renderer.drawHUD(this.p1, this.p2, this.roundTimer, this.roundNum);
+                break;
+
+            case STATE.ROUND_END:
+                this.renderer.drawStage();
+                this.renderer.drawCrowd();
+                this.p1.draw(this.renderer.ctx, this.spriteManager);
+                this.p2.draw(this.renderer.ctx, this.spriteManager);
+                this._drawProjectiles();
+                this.renderer.drawHitSparks();
+                this.renderer.drawHUD(this.p1, this.p2, this.roundTimer, this.roundNum);
+                this.renderer.drawRoundEnd(this.roundWinner, this.isTimeout);
+                break;
+
+            case STATE.MATCH_END:
+                this.renderer.drawStage();
+                this.renderer.drawCrowd();
+                this.p1.draw(this.renderer.ctx, this.spriteManager);
+                this.p2.draw(this.renderer.ctx, this.spriteManager);
+                this.renderer.drawHUD(this.p1, this.p2, this.roundTimer, this.roundNum);
+                this.renderer.drawMatchEnd(this.matchWinner);
+                break;
+        }
+
+        this.renderer.endFrame();
+    }
+
+    _drawProjectiles() {
+        for (const proj of this.projectiles) {
+            proj.draw(this.renderer.ctx, this.spriteManager);
+        }
+    }
+
+    // --- State handlers ---
+
+    _updateTitle() {
+        if (this.input.isStartPressed()) {
+            this.state = STATE.MODE_SELECT;
+            this.selectedMode = 0;
+        }
+        // Auto-transition to demo after 5 seconds
+        if (this.frameCount > 300 && this.state === STATE.TITLE) {
+            this._startDemoMode();
+        }
+    }
+
+    _startDemoMode() {
+        this.state = STATE.DEMO;
+        this.gameMode = 0;
+        this._resetRound();
+        this.p1.roundsWon = 0;
+        this.p2.roundsWon = 0;
+        this.roundNum = 1;
+    }
+
+    _updateDemo() {
+        // CPU vs CPU
+        const input1 = this.ai1.getInput(this.p1, this.p2);
+        const input2 = this.ai2.getInput(this.p2, this.p1);
+
+        this.p1.handleInput(input1, this.p2);
+        this.p2.handleInput(input2, this.p1);
+
+        this.p1.update(this.p2);
+        this.p2.update(this.p1);
+
+        this._checkCombat();
+        this._updateTimer();
+
+        // Press Enter to go to mode select
+        if (this.input.isStartPressed()) {
+            this.state = STATE.TITLE;
+            this.frameCount = 0;
+        }
+
+        // Auto-restart demo rounds
+        if (this.p1.hp <= 0 || this.p2.hp <= 0 || this.roundTimer <= 0) {
+            this._startDemoMode();
+        }
+    }
+
+    _updateModeSelect() {
+        if (this.input.isKeyJustPressed('KeyW') || this.input.isKeyJustPressed('ArrowUp')) {
+            this.selectedMode = 0;
+        }
+        if (this.input.isKeyJustPressed('KeyS') || this.input.isKeyJustPressed('ArrowDown')) {
+            this.selectedMode = 1;
+        }
+        if (this.input.isStartPressed()) {
+            this.gameMode = this.selectedMode + 1; // 1 = 1P, 2 = 2P
+            this.p1.roundsWon = 0;
+            this.p2.roundsWon = 0;
+            this.roundNum = 1;
+            this._startRound();
+        }
+        if (this.input.isKeyJustPressed('Escape')) {
+            this.state = STATE.TITLE;
+            this.frameCount = 0;
+        }
+    }
+
+    _startRound() {
+        this._resetRound();
+        this.state = STATE.FIGHT_INTRO;
+        this.introTimer = ROUND_INTRO_FRAMES;
+    }
+
+    _resetRound() {
+        this.p1.reset(P1_START_X, true);
+        this.p2.reset(P2_START_X, false);
+        this.roundTimer = ROUND_TIME;
+        this.roundWinner = null;
+        this.isTimeout = false;
+        this.projectiles = [];
+    }
+
+    _updateFightIntro() {
+        this.introTimer--;
+        if (this.introTimer <= 0) {
+            this.state = STATE.FIGHTING;
+        }
+    }
+
+    _updateFighting() {
+        // Handle input based on game mode
+        if (this.gameMode === 1) {
+            // 1P: Human P1 vs CPU P2
+            const input1 = this.input.getPlayerInput(1);
+            const input2 = this.ai2.getInput(this.p2, this.p1);
+            this.p1.handleInput(input1, this.p2);
+            this.p2.handleInput(input2, this.p1);
+        } else if (this.gameMode === 2) {
+            // 2P: Human vs Human
+            const input1 = this.input.getPlayerInput(1);
+            const input2 = this.input.getPlayerInput(2);
+            this.p1.handleInput(input1, this.p2);
+            this.p2.handleInput(input2, this.p1);
+        }
+
+        this.p1.update(this.p2);
+        this.p2.update(this.p1);
+
+        this._checkCombat();
+        this._updateTimer();
+
+        // Screen shake from fighter impacts
+        const maxShake = Math.max(this.p1.shakeOffset, this.p2.shakeOffset);
+        if (maxShake > 2) {
+            this.renderer.applyScreenShake(maxShake);
+        }
+
+        // Check round end conditions
+        if (this.p1.hp <= 0 || this.p2.hp <= 0) {
+            this._endRound(false);
+        } else if (this.roundTimer <= 0) {
+            this._endRound(true);
+        }
+    }
+
+    _checkCombat() {
+        // Check P1 attacking P2 (melee — punch/kick only, not special)
+        this._checkHit(this.p1, this.p2);
+        // Check P2 attacking P1
+        this._checkHit(this.p2, this.p1);
+
+        // Check for fireball spawning
+        this._checkFireball(this.p1);
+        this._checkFireball(this.p2);
+
+        // Update projectiles and check collisions
+        this._updateProjectiles();
+    }
+
+    _checkHit(attacker, defender) {
+        if (!attacker.isAttacking() || attacker.hasHitThisAttack) return;
+        // Special moves use projectiles, not melee hitbox
+        if (attacker.state === FSTATE.SPECIAL) return;
+
+        const hitbox = attacker.getHitbox();
+        if (!hitbox) return;
+
+        const hurtbox = defender.getHurtbox();
+
+        // AABB collision
+        if (hitbox.x < hurtbox.x + hurtbox.w &&
+            hitbox.x + hitbox.w > hurtbox.x &&
+            hitbox.y < hurtbox.y + hurtbox.h &&
+            hitbox.y + hitbox.h > hurtbox.y) {
+            const damage = attacker.getAttackDamage();
+            defender.takeDamage(damage, attacker.x);
+            attacker.hasHitThisAttack = true;
+
+            // Hit spark effect
+            const sparkX = (hitbox.x + hitbox.w / 2 + hurtbox.x + hurtbox.w / 2) / 2;
+            const sparkY = (hitbox.y + hitbox.h / 2 + hurtbox.y + hurtbox.h / 2) / 2;
+            this.renderer.addHitSpark(sparkX, sparkY, damage >= SPECIAL_DAMAGE);
+        }
+    }
+
+    _checkFireball(fighter) {
+        if (fighter.shouldFireProjectile()) {
+            const pos = fighter.getProjectileSpawnPos();
+            const proj = new Projectile(fighter.name, pos.x, pos.y, fighter.facingRight);
+            this.projectiles.push(proj);
+        }
+    }
+
+    _updateProjectiles() {
+        for (let i = this.projectiles.length - 1; i >= 0; i--) {
+            const proj = this.projectiles[i];
+            proj.update();
+
+            if (!proj.active) {
+                this.projectiles.splice(i, 1);
+                continue;
+            }
+
+            if (proj.impacting) continue;
+
+            // Check collision with the opponent
+            const target = proj.owner === 'lisa' ? this.p2 : this.p1;
+            const hitbox = proj.getHitbox();
+            if (!hitbox) continue;
+
+            const hurtbox = target.getHurtbox();
+            if (hitbox.x < hurtbox.x + hurtbox.w &&
+                hitbox.x + hitbox.w > hurtbox.x &&
+                hitbox.y < hurtbox.y + hurtbox.h &&
+                hitbox.y + hitbox.h > hurtbox.y) {
+                target.takeDamage(proj.damage, proj.x);
+                proj.impact();
+
+                // Hit spark
+                const sparkX = (hitbox.x + hitbox.w / 2 + hurtbox.x + hurtbox.w / 2) / 2;
+                const sparkY = (hitbox.y + hitbox.h / 2 + hurtbox.y + hurtbox.h / 2) / 2;
+                this.renderer.addHitSpark(sparkX, sparkY, true);
+            }
+        }
+    }
+
+    _updateTimer() {
+        if (this.state === STATE.FIGHTING || this.state === STATE.DEMO) {
+            if (this.frameCount % TARGET_FPS === 0) {
+                this.roundTimer = Math.max(0, this.roundTimer - 1);
+            }
+        }
+    }
+
+    _endRound(isTimeout) {
+        this.isTimeout = isTimeout;
+
+        // Determine round winner
+        if (isTimeout) {
+            this.roundWinner = this.p1.hp >= this.p2.hp ? this.p1 : this.p2;
+        } else {
+            this.roundWinner = this.p1.hp <= 0 ? this.p2 : this.p1;
+        }
+
+        // Set victory/defeat states
+        this.roundWinner === this.p1 ? this.p1.state = FSTATE.VICTORY : this.p2.state = FSTATE.VICTORY;
+        this.roundWinner === this.p1 ? this.p2.state = FSTATE.DEFEAT : this.p1.state = FSTATE.DEFEAT;
+        this.p1.stateTimer = VICTORY_FRAMES;
+        this.p2.stateTimer = VICTORY_FRAMES;
+
+        this.roundWinner.roundsWon++;
+
+        this.state = STATE.ROUND_END;
+        this.endTimer = ROUND_END_FRAMES;
+    }
+
+    _updateRoundEnd() {
+        this.endTimer--;
+        if (this.endTimer <= 0) {
+            // Check if match is over
+            if (this.roundWinner.roundsWon >= ROUNDS_TO_WIN) {
+                this.matchWinner = this.roundWinner;
+                this.state = STATE.MATCH_END;
+                this.endTimer = MATCH_END_FRAMES;
+            } else {
+                // Next round
+                this.roundNum++;
+                this._startRound();
+            }
+        }
+    }
+
+    _updateMatchEnd() {
+        this.endTimer--;
+        if (this.input.isStartPressed() || this.endTimer <= 0) {
+            this.state = STATE.TITLE;
+            this.frameCount = 0;
+        }
+    }
+}
+
+// Start the game when page loads
+window.addEventListener('load', () => {
+    new Game();
+});
+    </script>
+</body>
+</html>
