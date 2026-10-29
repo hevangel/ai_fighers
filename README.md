@@ -1,4 +1,4 @@
-# AI Fighters
+# Data Center Fighters
 
 A browser-based Street Fighter II style arcade fighting game built with HTML5 Canvas and vanilla JavaScript. Playable characters are **Lisa Su** (AMD) vs **Jensen Huang** (NVIDIA), battling in an AI data center with a cheering crowd of tech CEO spectators.
 
